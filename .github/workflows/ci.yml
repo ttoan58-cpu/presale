@@ -47,3 +47,24 @@ jobs:
           curl -fsS http://localhost:8080/login | grep -q "Presales Sizing"
       - if: failure()
         run: docker compose logs
+
+  # GitHub's Windows machines cannot run Linux containers, so Docker is a stand-in that records its calls.
+  windows-starter:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $fake = New-Item -ItemType Directory "$env:RUNNER_TEMP\fake"
+          $env:DOCKER_CALLS = "$env:RUNNER_TEMP\calls.txt"
+          Set-Content "$fake\docker.cmd" -Encoding Ascii -Value '@echo off', 'echo %*>>"%DOCKER_CALLS%"', 'echo %* | findstr /C:"has-admin" /C:"volume inspect" >nul && exit /b 1', 'exit /b 0'
+          $env:PATH = "$fake;$env:PATH"
+          cmd /c "start-windows.cmd -Email ci@example.com -Name CI"
+          if ($LASTEXITCODE -ne 0) { throw "starter failed: $LASTEXITCODE" }
+          $first = Get-Content "$env:LOCALAPPDATA\Presales\settings.env"
+          cmd /c "start-windows.cmd -Email ci@example.com -Name CI"
+          if (Compare-Object $first (Get-Content "$env:LOCALAPPDATA\Presales\settings.env")) { throw 'settings changed on the second run' }
+          $first -replace '=.{40,}', '=(hidden)'
+          $calls = Get-Content $env:DOCKER_CALLS
+          $calls
+          foreach ($part in 'up -d --build --wait', 'create-admin ci@example.com CI') { if (-not ($calls -match $part)) { throw "missing: $part" } }

@@ -162,3 +162,25 @@ def test_invalid_input_names_the_field(scenario):
     client, _, scenario_id = scenario
     bad = client.post(f"scenarios/{scenario_id}/calculations/server", json=INPUT | {"sockets": 0})
     assert bad.status_code == 422 and bad.json()["detail"][0]["loc"] == ["body", "sockets"]
+
+
+def test_command_line_accounts(login, monkeypatch, capsys):
+    import io
+
+    from app import cli
+
+    def run(*args, password="mat-khau-thu-nghiem\n"):
+        monkeypatch.setattr("sys.argv", ["cli", *args])
+        monkeypatch.setattr("sys.stdin", io.StringIO(password))
+        cli.main()
+
+    run("create-admin", "cli@example.com", "CLI")
+    with pytest.raises(SystemExit) as found:
+        run("has-admin")
+    assert found.value.code == 0
+    with pytest.raises(SystemExit, match="đã có"):
+        run("create-admin", "cli@example.com", "CLI")
+    client = login(email="cli@example.com")
+    run("set-password", "cli@example.com", password="mot-mat-khau-khac\n")
+    assert client.get("auth/me").status_code == 401
+    assert client.post("auth/login", json={"email": "cli@example.com", "password": "mot-mat-khau-khac"}).status_code == 200

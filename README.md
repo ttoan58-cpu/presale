@@ -8,7 +8,21 @@ Nền tảng sizing hạ tầng cho đội presales. Bản này gồm khung nề
 | `frontend/` | Next.js, TypeScript |
 | `docker/`, `docker-compose.yml` | Chạy trọn bộ: PostgreSQL, backend, frontend, Nginx |
 
-## Chạy bằng Docker
+## Chạy trên máy Windows
+
+1. Cài [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) (bản dành cho Windows, giữ các lựa chọn mặc định), khởi động lại máy nếu được yêu cầu, rồi mở Docker Desktop một lần.
+2. [Tải mã nguồn](https://github.com/ttoan58-cpu/presale/archive/refs/heads/main.zip) và giải nén.
+3. Bấm đúp `start-windows.cmd` trong thư mục vừa giải nén. Lần đầu, file này hỏi email, tên và mật khẩu cho tài khoản quản trị, rồi tự mở trình duyệt.
+
+Lần sau chỉ cần mở Docker Desktop rồi vào lại địa chỉ cũ. Để cập nhật, tải bản mới, giải nén và bấm đúp lại; dữ liệu được giữ nguyên trong Docker. Mật khẩu cơ sở dữ liệu nằm ở `%LOCALAPPDATA%\Presales\settings.env`, đừng xoá file này.
+
+Quên mật khẩu đăng nhập: mở PowerShell và chạy
+
+```powershell
+docker exec -it presales-backend-1 python -m app.cli set-password ban@congty.vn
+```
+
+## Chạy bằng Docker trên máy chủ
 
 ```sh
 cp .env.example .env        # rồi điền POSTGRES_PASSWORD
