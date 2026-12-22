@@ -79,9 +79,10 @@ class ScenarioOut(ScenarioIn, Out):
 
 
 class ScenarioSummary(ScenarioOut):
-    """Latest server sizing, so scenarios can be compared side by side."""
+    """Latest totals, so scenarios can be compared side by side."""
 
     revision: int | None = None
+    domain: str | None = None
     results: dict[str, Any] | None = None
     warning_count: int = 0
     error_count: int = 0
@@ -256,23 +257,35 @@ _crud("sites", ProjectSite, SiteIn, SiteOut, "site")
 _crud("requirements", Requirement, RequirementIn, RequirementOut, "requirement")
 
 
+def _dossier_summary(results: dict[str, Any]) -> dict[str, Any]:
+    """The few totals the comparison table shows, instead of the whole dossier."""
+    sites = results["onprem"]
+    keys = ("hosts", "gpu_hosts", "racks", "power_kw")
+    return {"level": results["level"], "cloud": results["cloud"]["total"], "onprem": {k: round(sum(s[k] for s in sites), 2) for k in keys}}
+
+
 @router.get("/projects/{project_id}/scenarios", response_model=list[ScenarioSummary])
 def list_scenarios(project_id: uuid.UUID, db: Db, user: CurrentUser):
     get_project(db, user, project_id)
-    latest = select(Calculation).where(Calculation.domain == "server").ext(distinct_on(Calculation.scenario_id)).order_by(Calculation.scenario_id, Calculation.revision.desc()).subquery()
-    rows = db.execute(
-        select(Scenario, latest.c.revision, latest.c.outcome)
-        .outerjoin(latest, latest.c.scenario_id == Scenario.id)
-        .where(Scenario.project_id == project_id, Scenario.archived_at.is_(None))
-        .order_by(Scenario.created_at)
+    scenarios = db.scalars(select(Scenario).where(Scenario.project_id == project_id, Scenario.archived_at.is_(None)).order_by(Scenario.created_at)).all()
+    latest = db.scalars(
+        select(Calculation)
+        .where(Calculation.scenario_id.in_([s.id for s in scenarios]))
+        .ext(distinct_on(Calculation.scenario_id, Calculation.domain))
+        .order_by(Calculation.scenario_id, Calculation.domain, Calculation.revision.desc())
     )
+    by_scenario: dict[tuple[uuid.UUID, str], Calculation] = {(c.scenario_id, c.domain): c for c in latest}
     out = []
-    for scenario, revision, outcome in rows:
+    for scenario in scenarios:
         summary = ScenarioSummary.model_validate(scenario)
-        if outcome:
-            summary.revision = revision
-            summary.results = outcome["results"]
+        # A dossier covers the whole system, so it speaks for the scenario when there is one.
+        dossier = by_scenario.get((scenario.id, "dossier"))
+        calc = dossier or by_scenario.get((scenario.id, "server"))
+        if calc:
+            outcome = calc.outcome
+            summary.revision, summary.domain = calc.revision, calc.domain
             summary.warning_count, summary.error_count = len(outcome["warnings"]), len(outcome["errors"])
+            summary.results = _dossier_summary(outcome["results"]) if dossier else outcome["results"]
         out.append(summary)
     return out
 

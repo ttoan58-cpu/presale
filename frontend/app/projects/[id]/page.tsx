@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, use, useState } from "react";
 
 import { type FormField, QuickForm, useLoad, useUser } from "@/components/shell";
-import { api, date, message, num, type Project, type Results, type Scenario, type ScenarioSummary } from "@/lib/api";
+import { api, date, type DossierSummary, message, num, type Project, type Results, type Scenario, type ScenarioSummary } from "@/lib/api";
 
 const TABS = { scenarios: "Phương án", requirements: "Yêu cầu", team: "Site và thành viên", audit: "Nhật ký" };
 
@@ -32,7 +32,7 @@ const ACTIONS: Record<string, string> = {
   "scenario.update": "Sửa phương án",
   "scenario.archive": "Bỏ phương án",
   "scenario.clone": "Nhân bản phương án",
-  "calculation.create": "Tính sizing server",
+  "calculation.create": "Tính sizing",
   "calculation.export": "Xuất Excel",
 };
 
@@ -81,11 +81,17 @@ const COMPARE: [string, (r: Results) => ReactNode][] = [
   ["Số server", (r) => <strong>{r.hosts}</strong>],
   ["Cấu hình mỗi server", (r) => `${num(r.cores_per_host)} core, ${num(r.ram_gb_per_host)} GB RAM`],
   ["Máy ảo cuối kỳ", (r) => num(r.total_vms)],
-  ["Server dự phòng", (r) => r.hosts - r.surviving_hosts],
-  ["Tải CPU khi hỏng server", (r) => `${num(r.cpu_load_failed_pct)}%`],
-  ["Tải RAM khi hỏng server", (r) => `${num(r.ram_load_failed_pct)}%`],
+  ["Tải CPU, RAM khi hỏng server", (r) => `${num(r.cpu_load_failed_pct)}%, ${num(r.ram_load_failed_pct)}%`],
   ["Tài nguyên thiếu trước", (r) => LIMIT[r.limiting_resource]],
-  ["Tổng core vật lý", (r) => num(r.total_cores)],
+];
+const COMPARE_DOSSIER: [string, (r: DossierSummary) => ReactNode][] = [
+  ["Cấp độ ATTT", (r) => r.level],
+  ["Máy ảo, gồm tường lửa", (r) => num(r.cloud.machines)],
+  ["vCPU", (r) => num(r.cloud.vcpu)],
+  ["RAM", (r) => `${num(r.cloud.ram_gb)} GB`],
+  ["Lưu trữ trên cloud", (r) => `${num(r.cloud.storage_gb)} GB`],
+  ["Server on-prem", (r) => <strong>{num(r.onprem.hosts + r.onprem.gpu_hosts)}</strong>],
+  ["Tủ rack, công suất", (r) => `${num(r.onprem.racks)} rack, ${num(r.onprem.power_kw)} kW`],
 ];
 
 function Scenarios({ projectId, editable }: { projectId: string; editable: boolean }) {
@@ -96,7 +102,7 @@ function Scenarios({ projectId, editable }: { projectId: string; editable: boole
   return (
     <>
       {(error || failed) && <p className="notice error">{error || failed}</p>}
-      {data?.length === 0 && <p className="empty">Chưa có phương án. Tạo phương án đầu tiên để nhập nhu cầu máy ảo.</p>}
+      {data?.length === 0 && <p className="empty">Chưa có phương án. Tạo phương án đầu tiên để tải file Excel lên hoặc nhập danh sách máy.</p>}
       {!!data?.length && (
         <div className="scroll">
           <table className="compare">
@@ -112,14 +118,24 @@ function Scenarios({ projectId, editable }: { projectId: string; editable: boole
               </tr>
             </thead>
             <tbody>
-              {COMPARE.map(([label, show]) => (
-                <tr key={label}>
-                  <th>{label}</th>
-                  {data.map((s) => (
-                    <td key={s.id}>{s.results ? show(s.results) : ""}</td>
-                  ))}
-                </tr>
-              ))}
+              {data.some((s) => s.domain === "dossier") &&
+                COMPARE_DOSSIER.map(([label, show]) => (
+                  <tr key={label}>
+                    <th>{label}</th>
+                    {data.map((s) => (
+                      <td key={s.id}>{s.domain === "dossier" && s.results ? show(s.results as DossierSummary) : ""}</td>
+                    ))}
+                  </tr>
+                ))}
+              {data.some((s) => s.domain === "server") &&
+                COMPARE.map(([label, show]) => (
+                  <tr key={label}>
+                    <th>{label}</th>
+                    {data.map((s) => (
+                      <td key={s.id}>{s.domain === "server" && s.results ? show(s.results as Results) : ""}</td>
+                    ))}
+                  </tr>
+                ))}
               <tr>
                 <th>Lỗi và cảnh báo</th>
                 {data.map((s) => (

@@ -12,6 +12,9 @@ dependencies = [
   "psycopg[binary]>=3.2",
   "argon2-cffi>=23.1",
   "openpyxl>=3.1",
+  "defusedxml>=0.7",
+  "xlsxwriter>=3.2",
+  "pillow>=11",
 ]
 
 [project.optional-dependencies]
@@ -23,6 +26,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

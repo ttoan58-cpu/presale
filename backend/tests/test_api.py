@@ -95,8 +95,8 @@ def test_clone_keeps_the_source_untouched(scenario):
     client.post(f"scenarios/{scenario_id}/calculations/server", json=INPUT)
     copy = client.post(f"scenarios/{scenario_id}/clone", json={"name": "Phương án B"}).json()
     client.post(f"scenarios/{copy['id']}/calculations/server", json=INPUT | {"host_failures": 2})
-    hosts = lambda sid: [c["hosts"] for c in client.get(f"scenarios/{sid}/calculations/server").json()]  # noqa: E731
-    assert (hosts(scenario_id), hosts(copy["id"])) == ([4], [5, 4])
+    hosts = lambda sid: [c["headline"] for c in client.get(f"scenarios/{sid}/calculations/server").json()]  # noqa: E731
+    assert (hosts(scenario_id), hosts(copy["id"])) == (["4 server"], ["5 server", "4 server"])
 
 
 def test_projects_are_private_to_members(scenario, login):
@@ -184,3 +184,34 @@ def test_command_line_accounts(login, monkeypatch, capsys):
     run("set-password", "cli@example.com", password="mot-mat-khau-khac\n")
     assert client.get("auth/me").status_code == 401
     assert client.post("auth/login", json={"email": "cli@example.com", "password": "mot-mat-khau-khac"}).status_code == 200
+
+
+def test_dossier_import_calculate_and_export(scenario, login):
+    client, project_id, scenario_id = scenario
+    options = client.get("sizing/dossier/options").json()
+    url = f"scenarios/{scenario_id}/calculations/dossier"
+    calc = client.post(url, json=options["example"])
+    assert calc.status_code == 201, calc.text
+    calc = calc.json()
+    assert client.post(f"calculations/{calc['id']}/verify").json()["reproducible"] is True
+    assert client.get(url).json()[0]["headline"] == f"{sum(i['totals']['machines'] for i in calc['outcome']['results']['items'])} máy, cấp độ 3"
+    listed = client.get(f"projects/{project_id}/scenarios").json()[0]
+    assert listed["domain"] == "dossier" and listed["results"]["cloud"] == calc["outcome"]["results"]["cloud"]["total"]
+
+    base = f"calculations/{calc['id']}"
+    files = {offer: client.get(f"{base}/export.xlsx?offer={offer}") for offer in ("cloud", "onprem")}
+    assert 'filename="Doi-moi-DC-Phuong-an-A-onprem-r1.xlsx"' in files["onprem"].headers["content-disposition"]
+    assert "Danh mục" in load_workbook(BytesIO(files["onprem"].content)).sheetnames
+    assert client.get(f"{base}/diagram.drawio?offer=onprem").text.startswith("<")
+    assert client.get(f"{base}/diagram.png?offer=onprem&view=hardware_dc").content.startswith(b"\x89PNG")
+    assert client.get(f"{base}/diagram.png?view=none").status_code == 404
+    assert client.get(f"{base}/export.xlsx?offer=other").status_code == 422
+
+    read = client.post("sizing/dossier/import", content=files["cloud"].content)
+    assert read.status_code == 200 and [i["code"] for i in read.json()["items"]] == ["HT1", "HT2", "HT3"]
+    assert client.post("sizing/dossier/import", content=b"x").status_code == 400
+    assert client.post("sizing/dossier/import", content=bytes(9 * 1024 * 1024)).status_code == 413
+
+    stranger = login()
+    assert {stranger.get(f"{base}/{path}").status_code for path in ("export.xlsx", "diagram.drawio", "diagram.png")} == {404}
+    assert login("viewer").post(url, json=options["example"]).status_code == 403

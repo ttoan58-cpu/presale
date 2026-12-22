@@ -12,6 +12,7 @@ import inspect
 import math
 from collections.abc import Callable
 from fractions import Fraction
+from types import ModuleType
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -94,10 +95,12 @@ class Formula(BaseModel):
     sources: list[str]
     input_model: type[BaseModel]
     run: Callable[[Any], Outcome]
+    parts: tuple[ModuleType, ...] = ()
+    """Every module of a formula split over several files, so the checksum covers all of them."""
 
     @property
     def checksum(self) -> str:
-        source = inspect.getsource(inspect.getmodule(self.run))
+        source = "".join(inspect.getsource(m) for m in self.parts or (inspect.getmodule(self.run),))
         return hashlib.sha256(source.replace("\r\n", "\n").encode()).hexdigest()
 
 

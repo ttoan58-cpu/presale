@@ -483,3 +483,124 @@ ul {
     grid-template-columns: 1fr;
   }
 }
+.wide {
+  grid-column: 1 / -1;
+}
+.figure {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sum th,
+.sum td {
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--page);
+}
+.item-head {
+  display: grid;
+  grid-template-columns: 110px minmax(160px, 1fr) 90px auto auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 12px;
+}
+.item-head > .small {
+  padding-bottom: 9px;
+}
+.sheet th,
+.sheet td {
+  padding: 3px;
+  border: 0;
+}
+.sheet th {
+  padding-bottom: 4px;
+  color: var(--soft);
+}
+.sheet th.wide {
+  min-width: 200px;
+}
+.sheet input,
+.sheet select {
+  padding: 5px 7px;
+}
+.sheet input.figure {
+  min-width: 72px;
+}
+.sheet input[type="checkbox"] {
+  width: auto;
+  margin: 8px;
+}
+.sheet td.figure {
+  vertical-align: middle;
+}
+.sheet .tools {
+  white-space: nowrap;
+}
+.sheet .wrong td {
+  padding-bottom: 8px;
+}
+.choices li {
+  padding: 5px 0;
+}
+.choices label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.choices input {
+  width: auto;
+}
+.choices + .notice,
+.choices + .grid {
+  margin-top: 12px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0 20px;
+}
+.offers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.offers button {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  font-weight: 400;
+  padding: 14px 16px;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--line);
+}
+.offers button strong {
+  font-size: 18px;
+}
+.offers button[aria-selected="true"] {
+  border-color: var(--accent);
+}
+.diagram {
+  display: block;
+  margin-bottom: 14px;
+}
+.diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+@media (max-width: 700px) {
+  .item-head {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.grid + .actions,
+.actions + .lines {
+  margin-top: 12px;
+}
+.sheet .gpu {
+  min-width: 130px;
+}

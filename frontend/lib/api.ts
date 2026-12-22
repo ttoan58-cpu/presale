@@ -34,31 +34,34 @@ export type Results = {
   vcpu_per_core_failed: number;
   network_ports: number | null;
 };
+export type Totals = Record<"machines" | "vcpu" | "ram_gb" | "gpu" | "ssd_gb" | "hdd_gb" | "s3_gb" | "storage_gb", number>;
+export type DossierSummary = { level: number; cloud: Totals; onprem: Record<"hosts" | "gpu_hosts" | "racks" | "power_kw", number> };
 export type ScenarioSummary = Scenario & {
   revision: number | null;
-  results: Results | null;
+  domain: "server" | "dossier" | null;
+  results: unknown;
   warning_count: number;
   error_count: number;
 };
 export type Finding = { code: string; severity: "error" | "warning"; message: string; field: string | null };
-export type Outcome = {
+export type Outcome<R = Results> = {
   formula_id: string;
   formula_version: string;
   normalized_input: Record<string, unknown>;
-  results: Results | null;
+  results: R | null;
   warnings: Finding[];
   errors: Finding[];
   assumptions: { field: string; label: string; value: number; unit: string; rationale: string; source: string | null }[];
   checks: { code: string; label: string; status: "pass" | "fail" | "warn" | "not_evaluated"; detail: string }[];
   trace: { key: string; label: string; expression: string; substitution: string; value: number; unit: string }[];
 };
-export type Calculation = {
+export type Calculation<R = Results> = {
   id: string;
   scenario_id: string;
   revision: number;
   created_at: string;
   raw_input: Record<string, unknown>;
-  outcome: Outcome;
+  outcome: Outcome<R>;
 };
 export type CalculationRef = {
   id: string;
@@ -66,7 +69,7 @@ export type CalculationRef = {
   formula_version: string;
   created_at: string;
   created_by: string;
-  hosts: number | null;
+  headline: string | null;
   warning_count: number;
   error_count: number;
 };
@@ -101,18 +104,23 @@ function describe({ type, msg, ctx = {} }: Issue): string {
       return "Phải là số nguyên";
     case "string_pattern_mismatch":
       return "Chưa đúng định dạng";
+    case "too_short":
+      return "Cần ít nhất một dòng";
+    case "value_error":
+      return msg.replace(/^Value error, /, "");
     default:
       return msg;
   }
 }
 
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const file = body instanceof Blob;
   let response: Response;
   try {
     response = await fetch(`/api/v1/${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined || file ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : file ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.");

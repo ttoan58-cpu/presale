@@ -1,0 +1,206 @@
+{
+ "title": "Nền tảng dịch vụ số (số liệu ví dụ)",
+ "note": "",
+ "level": 3,
+ "criteria": [
+  "admin_procedures",
+  "online_large"
+ ],
+ "items": [
+  {
+   "code": "HT1",
+   "name": "Cổng dịch vụ trực tuyến",
+   "site": "dc",
+   "groups": [
+    {
+     "zone": "dmz",
+     "name": "Máy chủ web",
+     "count": 2,
+     "vcpu": 8,
+     "ram_gb": 16,
+     "os_gb": 100,
+     "data_gb": 100,
+     "storage": "block_ssd"
+    },
+    {
+     "zone": "dmz",
+     "name": "Máy chủ cổng API",
+     "count": 2,
+     "vcpu": 8,
+     "ram_gb": 16,
+     "os_gb": 100,
+     "data_gb": 100,
+     "storage": "block_ssd"
+    },
+    {
+     "zone": "app",
+     "name": "Node K8s ứng dụng",
+     "count": 4,
+     "vcpu": 16,
+     "ram_gb": 64,
+     "os_gb": 100,
+     "data_gb": 300,
+     "storage": "block_ssd",
+     "k8s": true
+    },
+    {
+     "zone": "db",
+     "name": "Máy chủ CSDL giao dịch",
+     "count": 2,
+     "vcpu": 16,
+     "ram_gb": 128,
+     "os_gb": 100,
+     "data_gb": 2000,
+     "storage": "block_ssd",
+     "database": true
+    },
+    {
+     "zone": "sto",
+     "name": "Kho hồ sơ đính kèm",
+     "count": 1,
+     "vcpu": 0,
+     "ram_gb": 0,
+     "os_gb": 0,
+     "data_gb": 30000,
+     "storage": "object"
+    },
+    {
+     "zone": "sto",
+     "name": "Kho sao lưu",
+     "count": 1,
+     "vcpu": 0,
+     "ram_gb": 0,
+     "os_gb": 0,
+     "data_gb": 50000,
+     "storage": "object",
+     "backup": true,
+     "proposed": true
+    }
+   ]
+  },
+  {
+   "code": "HT2",
+   "name": "Quản lý hồ sơ, văn bản",
+   "site": "dc",
+   "groups": [
+    {
+     "zone": "dmz",
+     "name": "Máy chủ cân bằng tải",
+     "count": 2,
+     "vcpu": 4,
+     "ram_gb": 8,
+     "os_gb": 100,
+     "data_gb": 50,
+     "storage": "block_ssd"
+    },
+    {
+     "zone": "app",
+     "name": "Máy chủ ứng dụng",
+     "count": 4,
+     "vcpu": 8,
+     "ram_gb": 32,
+     "os_gb": 100,
+     "data_gb": 200,
+     "storage": "block_ssd"
+    },
+    {
+     "zone": "app",
+     "name": "Máy chủ tìm kiếm",
+     "count": 3,
+     "vcpu": 8,
+     "ram_gb": 32,
+     "os_gb": 100,
+     "data_gb": 500,
+     "storage": "block_ssd"
+    },
+    {
+     "zone": "db",
+     "name": "Máy chủ CSDL hồ sơ",
+     "count": 2,
+     "vcpu": 16,
+     "ram_gb": 64,
+     "os_gb": 100,
+     "data_gb": 1500,
+     "storage": "block_ssd",
+     "database": true
+    },
+    {
+     "zone": "sto",
+     "name": "Máy chủ lưu trữ tệp",
+     "count": 2,
+     "vcpu": 4,
+     "ram_gb": 16,
+     "os_gb": 100,
+     "data_gb": 10000,
+     "storage": "block_hdd"
+    }
+   ]
+  },
+  {
+   "code": "HT3",
+   "name": "Báo cáo, trợ lý AI",
+   "site": "dc",
+   "groups": [
+    {
+     "zone": "app",
+     "name": "Máy chủ báo cáo",
+     "count": 2,
+     "vcpu": 8,
+     "ram_gb": 32,
+     "os_gb": 100,
+     "data_gb": 300,
+     "storage": "block_ssd"
+    },
+    {
+     "zone": "db",
+     "name": "Máy chủ kho dữ liệu",
+     "count": 2,
+     "vcpu": 16,
+     "ram_gb": 128,
+     "os_gb": 100,
+     "data_gb": 4000,
+     "storage": "block_ssd",
+     "database": true
+    },
+    {
+     "zone": "ai",
+     "name": "Máy chủ suy luận AI",
+     "count": 2,
+     "vcpu": 32,
+     "ram_gb": 128,
+     "os_gb": 200,
+     "data_gb": 1000,
+     "storage": "block_ssd",
+     "gpu": "GPU 48 GB",
+     "proposed": true
+    }
+   ]
+  }
+ ],
+ "traffic": [
+  {
+   "name": "Người dân nộp hồ sơ",
+   "kind": "users",
+   "basis": "Ví dụ",
+   "quantity": 4000,
+   "size": 0.5,
+   "note": "Cao điểm đầu giờ sáng"
+  },
+  {
+   "name": "Cán bộ xử lý hồ sơ",
+   "kind": "users",
+   "basis": "Ví dụ",
+   "quantity": 800,
+   "size": 1.5,
+   "note": ""
+  },
+  {
+   "name": "API kết nối hệ thống khác",
+   "kind": "requests",
+   "basis": "Ví dụ",
+   "quantity": 300,
+   "size": 40,
+   "note": ""
+  }
+ ]
+}

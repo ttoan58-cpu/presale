@@ -1,6 +1,13 @@
 # Presales Sizing
 
-Nền tảng sizing hạ tầng cho đội presales. Bản này gồm khung nền tảng (tài khoản, vai trò, dự án, phương án, yêu cầu, nhật ký) và phần sizing cụm server ảo hoá có diễn giải, lưu lịch sử và xuất Excel.
+Nền tảng sizing hạ tầng cho đội presales. Bản này gồm khung nền tảng (tài khoản, vai trò, dự án, phương án, yêu cầu, nhật ký) và phần lập hồ sơ sizing.
+
+Một hồ sơ sizing đi từ danh sách máy (nhập tay, dán từ Excel hoặc tải file Excel đã có), cấp độ an toàn thông tin và lưu lượng giờ cao điểm, rồi ra hai phương án:
+
+- **Cloud**: tổng hợp tài nguyên, đường truyền, tường lửa, dịch vụ ATTT, sao lưu, danh mục để lấy báo giá.
+- **On-prem**: quy đổi sang server và storage, danh mục thiết bị gồm cả module quang, dây nhảy, license, bảng đấu nối, tủ rack, công suất, câu hỏi cho khách hàng.
+
+Mỗi phương án xuất được một file Excel có công thức sống và một file draw.io. Yêu cầu cấp độ 1 đến 3 lấy theo Nghị định 331/2026/NĐ-CP và TCVN 14423:2026, cấp độ 4 và 5 chưa đối chiếu đủ.
 
 | Thư mục | Nội dung |
 | --- | --- |
@@ -69,19 +76,19 @@ pytest && ruff check .
 cd ../frontend && npm run typecheck && npm run build
 ```
 
-Cơ sở dữ liệu test bị xoá trắng mỗi lần chạy. Không đặt biến này thì chỉ các test công thức chạy.
+Cơ sở dữ liệu test bị xoá trắng mỗi lần chạy. Không đặt biến này thì chỉ các test công thức và file Excel chạy. Test so công thức Excel với kết quả của backend cần LibreOffice, không có thì được bỏ qua.
 
 ## Đổi công thức
 
 Phiên bản đã phát hành không được sửa. Backend từ chối khởi động nếu mã của một phiên bản cũ thay đổi, để kết quả đã gửi khách luôn tính lại được.
 
-1. Chép `app/modules/server/virtualization_v1_0_0.py` thành file mới, đổi `VERSION` và sửa cách tính.
+1. Chép `app/modules/server/virtualization_v1_0_0.py` (cụm server) hoặc thư mục `app/modules/dossier/v1_0_0/` (hồ sơ sizing) thành bản mới, đổi `VERSION` và sửa cách tính.
 2. Đăng ký phiên bản mới ở cuối `app/modules/__init__.py`.
-3. Trỏ `app/api/sizing.py` và `app/reporting/server_xlsx.py` sang `DEFAULTS`, `ServerInput` của phiên bản mới.
+3. Trỏ `app/api/sizing.py` và phần xuất file trong `app/reporting/` sang phiên bản mới.
 4. Thêm test với kết quả tính tay.
 
 ## Giới hạn hiện tại
 
-- Chưa tính GPU, VDI, Kubernetes, khe PCIe, và chưa mô phỏng việc xếp từng máy ảo lên server.
+- Chưa tính VDI, khe PCIe, và chưa mô phỏng việc xếp từng máy ảo lên server.
 - Các ngưỡng 80% tải, phần dành cho hypervisor và RAM phụ trội là ước lượng, luôn hiện là giả định trong kết quả.
-- Chưa nhập được yêu cầu từ Excel.
+- Danh mục on-prem ghi yêu cầu tối thiểu, chưa chọn hãng và chưa có giá.
